@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PIXSHIFT</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+JP:wght@300;400;700&display=swap');
+
+  :root {
+    --bg: #0e0e0e;
+    --surface: #181818;
+    --border: #2a2a2a;
+    --accent: #c8ff00;
+    --accent2: #ff6b00;
+    --text: #e8e8e8;
+    --muted: #666;
+    --success: #00ffaa;
+    --error: #ff3b3b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 22px;
+    letter-spacing: 4px;
+    color: var(--accent);
+  }
+
+  .logo span {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 2px;
+    display: block;
+    margin-top: 2px;
+  }
+
+  .status-bar {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  .online { color: var(--success); }
+
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  .drop-zone {
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+    padding: 60px 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface);
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: #1a1e00;
+  }
+
+  .drop-zone.drag-over { transform: scale(1.01); }
+  .drop-icon { font-size: 40px; margin-bottom: 16px; opacity: 0.6; }
+  .drop-title { font-family: 'Share Tech Mono', monospace; font-size: 16px; color: var(--accent); letter-spacing: 2px; margin-bottom: 8px; }
+  .drop-sub { font-size: 13px; color: var(--muted); }
+  #fileInput { display: none; }
+
+  .settings {
+    margin-top: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 24px;
+  }
+
+  .settings-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .settings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  .setting-item label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    border-radius: 2px;
+    width: 100%;
+    cursor: pointer;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 12px;
+    width: 100%;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .image-grid {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 8px;
+  }
+
+  .thumb-wrap {
+    aspect-ratio: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .thumb-remove {
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 18px; height: 18px;
+    background: rgba(0,0,0,0.7);
+    color: var(--muted);
+    border: none;
+    border-radius: 50%;
+    font-size: 10px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .thumb-wrap:hover .thumb-remove { opacity: 1; }
+
+  .progress-section {
+    margin-top: 24px;
+    display: none;
+  }
+
+  .progress-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .progress-bar-bg {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.3s;
+    width: 0%;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  .action-bar {
+    margin-top: 24px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .btn {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 2px;
+    padding: 12px 28px;
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-primary { background: var(--accent); color: #000; font-weight: bold; }
+  .btn-primary:hover { background: #deff33; transform: translateY(-1px); }
+  .btn-primary:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; transform: none; }
+
+  .btn-secondary { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--text); color: var(--text); }
+
+  .count-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  .count-badge span { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PIXSHIFT<span>HASH BYPASS TOOL v2.0</span></div>
+  <div class="status-bar">
+    <div class="online">● SERVER MODE</div>
+    <div>サーバー処理 / ZIP直接ダウンロード</div>
+  </div>
+</header>
+
+<main>
+  <div class="drop-zone" id="dropZone">
+    <div class="drop-icon">⬡</div>
+    <div class="drop-title">画像をドロップ</div>
+    <div class="drop-sub">またはクリックして選択 — JPG / PNG / WEBP 対応</div>
+    <input type="file" id="fileInput" multiple accept="image/*">
+  </div>
+
+  <div class="settings">
+    <div class="settings-title">// PROCESSING OPTIONS</div>
+    <div class="settings-grid">
+      <div class="setting-item">
+        <label>出力フォーマット</label>
+        <select id="outputFormat">
+          <option value="JPEG">JPEG</option>
+          <option value="PNG">PNG</option>
+          <option value="WEBP">WEBP</option>
+        </select>
+      </div>
+      <div class="setting-item">
+        <label>JPEG品質 <span id="qualityVal" style="color:var(--accent)">92</span></label>
+        <input type="range" id="qualityRange" min="75" max="97" value="92">
+      </div>
+      <div class="setting-item">
+        <label>ノイズ強度 <span id="noiseVal" style="color:var(--accent)">低</span></label>
+        <input type="range" id="noiseRange" min="1" max="3" value="1" step="1">
+      </div>
+    </div>
+  </div>
+
+  <div class="image-grid" id="imageGrid"></div>
+
+  <div class="progress-section" id="progressSection">
+    <div class="progress-label">
+      <span>// UPLOADING & PROCESSING</span>
+      <span id="progressText">送信中...</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill" style="width:100%"></div>
+    </div>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn btn-primary" id="processBtn" disabled>▶ 変換してダウンロード</button>
+    <button class="btn btn-secondary" id="clearBtn">クリア</button>
+    <div class="count-badge">選択中: <span id="countDisplay">0</span> 枚</div>
+  </div>
+</main>
+
+<script>
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const imageGrid = document.getElementById('imageGrid');
+  const processBtn = document.getElementById('processBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const progressSection = document.getElementById('progressSection');
+  const progressText = document.getElementById('progressText');
+  const countDisplay = document.getElementById('countDisplay');
+  const qualityRange = document.getElementById('qualityRange');
+  const qualityVal = document.getElementById('qualityVal');
+  const noiseRange = document.getElementById('noiseRange');
+  const noiseVal = document.getElementById('noiseVal');
+  const noiseLabels = ['', '低', '中', '高'];
+
+  let files = [];
+
+  qualityRange.addEventListener('input', () => { qualityVal.textContent = qualityRange.value; });
+  noiseRange.addEventListener('input', () => { noiseVal.textContent = noiseLabels[noiseRange.value]; });
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    addFiles([...e.dataTransfer.files]);
+  });
+  dropZone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => { addFiles([...fileInput.files]); fileInput.value = ''; });
+
+  function addFiles(newFiles) {
+    newFiles.filter(f => f.type.startsWith('image/')).forEach(f => {
+      if (files.find(x => x.name === f.name && x.size === f.size)) return;
+      files.push(f);
+      const url = URL.createObjectURL(f);
+      const wrap = document.createElement('div');
+      wrap.className = 'thumb-wrap';
+      wrap.dataset.name = f.name;
+      wrap.innerHTML = `<img src="${url}"><button class="thumb-remove" onclick="removeFile('${f.name}','${f.size}')">×</button>`;
+      imageGrid.appendChild(wrap);
+    });
+    countDisplay.textContent = files.length;
+    processBtn.disabled = files.length === 0;
+  }
+
+  window.removeFile = function(name, size) {
+    files = files.filter(f => !(f.name === name && f.size == size));
+    const el = imageGrid.querySelector(`[data-name="${name}"]`);
+    if (el) el.remove();
+    countDisplay.textContent = files.length;
+    processBtn.disabled = files.length === 0;
+  };
+
+  clearBtn.addEventListener('click', () => {
+    files = [];
+    imageGrid.innerHTML = '';
+    progressSection.style.display = 'none';
+    countDisplay.textContent = 0;
+    processBtn.disabled = true;
+  });
+
+  processBtn.addEventListener('click', async () => {
+    if (!files.length) return;
+
+    processBtn.disabled = true;
+    clearBtn.disabled = true;
+    progressSection.style.display = 'block';
+    progressText.textContent = '送信中...';
+
+    const formData = new FormData();
+    files.forEach(f => formData.append('images', f));
+    formData.append('format', document.getElementById('outputFormat').value);
+    formData.append('quality', qualityRange.value);
+    formData.append('noise', noiseRange.value);
+
+    try {
+      const res = await fetch('/process', { method: 'POST', body: formData });
+      if (!res.ok) throw new Error('サーバーエラー');
+
+      progressText.textContent = 'ダウンロード中...';
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pixshift_output.zip';
+      a.click();
+      URL.revokeObjectURL(url);
+      progressText.textContent = '完了！';
+      setTimeout(() => { progressSection.style.display = 'none'; }, 2000);
+    } catch(e) {
+      progressText.textContent = 'エラー: ' + e.message;
+    }
+
+    processBtn.disabled = false;
+    clearBtn.disabled = false;
+  });
+</script>
+</body>
+</html>
